@@ -59,6 +59,27 @@ https://raw.githubusercontent.com/Justintunsday/chelaile-api-server/main/data
 
 ## 部署方式
 
+### Cloudflare Workers（无冷启动，需自定义域名）
+
+仓库 `worker/` 目录是 Worker 版本，复用与 Node 版完全相同的业务逻辑（签名、解密、字段整理），
+只是把网络传输换成 Workers 的 `fetch`。
+
+```bash
+npx wrangler login
+npx wrangler deploy -c worker/wrangler.toml
+```
+
+部署后到 Cloudflare Dashboard → **Workers & Pages → chelaile-api → Settings → Domains & Routes**
+绑定自定义域名（域名需已托管在 Cloudflare）。`*.workers.dev` 在大陆被屏蔽，自定义域名是必须的。
+
+- 本地测试：`npm run dev:worker`（默认 `http://127.0.0.1:8787`）
+- 环境变量：`DATA_BASE_URL`、`CORS_ORIGIN` 在 `worker/wrangler.toml` 的 `[vars]` 中；
+  `API_KEY` 用 `npx wrangler secret put API_KEY -c worker/wrangler.toml`
+- 注意：
+  - `wrangler.toml` 已开启 `nodejs_compat` 与 `brotli_content_encoding`（缺后者会导致大响应挂起）
+  - 免费版 CPU 限制 10ms/请求；城市缓存与内存限流按 isolate 隔离，不跨实例共享
+  - 大陆流量会走 Cloudflare 境外节点（香港/美西等），延迟约 50–300ms；要更稳请用大陆 VPS
+
 ### Vercel（已实际部署验证）
 
 1. 打开 <https://vercel.com/new>，导入仓库 `Justintunsday/chelaile-api-server`

@@ -63,6 +63,7 @@ docker run -d --name chelaile-api -p 8787:8787 chelaile-api
 
 | 平台 | 操作 | 备注 |
 | --- | --- | --- |
+| Cloudflare Workers | `npx wrangler deploy -c worker/wrangler.toml` | 无冷启动；需绑自定义域名（`*.workers.dev` 大陆不可用） |
 | Vercel | <https://vercel.com/new> 导入本仓库 | `vercel.json` 已声明 Services + 容器；建议加 `DATA_BASE_URL` 环境变量 |
 | Render | <https://render.com/deploy?repo=https://github.com/Justintunsday/chelaile-api-server> | 读取 `render.yaml`；免费套餐需银行卡验证 |
 | Railway | New Project → Deploy from GitHub repo | 自动读取 `railway.json` |
