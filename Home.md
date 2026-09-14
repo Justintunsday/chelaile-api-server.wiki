@@ -3,7 +3,7 @@
 `chelaile-api-server` 把车来了（Chelaile）实时公交能力封装成一套**只读 HTTP JSON API**：
 线路站点、实时到站、附近站点、关键词搜索、线路轨迹、公交+地铁换乘规划。无需登录、无需账号。
 
-- 在线服务（Vercel，已验证）：<https://chelaile-api-server.vercel.app>
+- 在线服务（已验证）：Cloudflare Workers <https://ts-api.tundrey.com> ｜ Vercel <https://chelaile-api-server.vercel.app>
 - 源码仓库：<https://github.com/Justintunsday/chelaile-api-server>
 - 完整参考文档：<https://justintunsday.github.io/chelaile-api-server/API.html>
 - 静态数据（jsDelivr）：<https://cdn.jsdelivr.net/gh/Justintunsday/chelaile-api-server@main/data/cities.json>

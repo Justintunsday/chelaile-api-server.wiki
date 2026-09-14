@@ -62,7 +62,15 @@ https://raw.githubusercontent.com/Justintunsday/chelaile-api-server/main/data
 ### Cloudflare Workers（无冷启动，需自定义域名）
 
 仓库 `worker/` 目录是 Worker 版本，复用与 Node 版完全相同的业务逻辑（签名、解密、字段整理），
-只是把网络传输换成 Workers 的 `fetch`。
+只是把网络传输换成 Workers 的 `fetch`。本仓库已有部署实例：<https://ts-api.tundrey.com>。
+
+自定义域名已在 `worker/wrangler.toml` 里声明：
+
+```toml
+[[routes]]
+pattern = "ts-api.tundrey.com"
+custom_domain = true
+```
 
 ```bash
 npx wrangler login

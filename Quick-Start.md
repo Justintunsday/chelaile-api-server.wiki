@@ -2,10 +2,11 @@
 
 ## 方式一：直接调用在线服务（推荐体验）
 
-线上地址（Vercel 部署，已验证全部端点）：
+线上地址（已验证全部端点）：
 
 ```text
-https://chelaile-api-server.vercel.app
+Cloudflare Workers（推荐，无冷启动）: https://ts-api.tundrey.com
+Vercel                              : https://chelaile-api-server.vercel.app
 ```
 
 ```bash
