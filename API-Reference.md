@@ -1,6 +1,6 @@
 # API 参考
 
-- 基础地址（自部署时替换为你的域名）：`https://chelaile-api-server.vercel.app`
+- 基础地址（自部署时替换为你的域名）：`https://ts-api.tundrey.com`
 - 全部端点为 `GET`，返回 JSON（UTF-8）
 - 端点索引：`GET /` 或 `GET /v1`
 - 时间均为北京时间；距离单位米；时长单位秒
@@ -401,7 +401,7 @@ WGS-84 经纬度 → 中文地址。
 | `line_stn` | string | 是 | 四元组 `lineId,stopId,nextId,targetOrder`，多条以 `;` 分隔（`nextId` 可空，建议 ≤10 条） |
 
 ```bash
-curl "https://chelaile-api-server.vercel.app/v1/lines/refresh?city_id=034&line_stn=21283603183,021-15232,,2;21283604388,021-8685,,4"
+curl "https://ts-api.tundrey.com/v1/lines/refresh?city_id=034&line_stn=21283603183,021-15232,,2;21283604388,021-8685,,4"
 ```
 
 ```json

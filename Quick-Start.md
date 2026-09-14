@@ -10,7 +10,7 @@ Vercel                              : https://chelaile-api-server.vercel.app
 ```
 
 ```bash
-curl "https://chelaile-api-server.vercel.app/v1/cities"
+curl "https://ts-api.tundrey.com/v1/cities"
 ```
 
 ```json
@@ -77,31 +77,31 @@ docker run -d --name chelaile-api -p 8787:8787 chelaile-api
 **查询城市 ID**
 
 ```bash
-curl "https://chelaile-api-server.vercel.app/v1/cities?hot_only=false"
+curl "https://ts-api.tundrey.com/v1/cities?hot_only=false"
 ```
 
 **搜索线路 / 站点 / POI**
 
 ```bash
-curl "https://chelaile-api-server.vercel.app/v1/search?city_id=034&keyword=陆家嘴"
+curl "https://ts-api.tundrey.com/v1/search?city_id=034&keyword=陆家嘴"
 ```
 
 **附近站点 + 实时到站**
 
 ```bash
-curl "https://chelaile-api-server.vercel.app/v1/stops/nearby?city_id=034&lat=31.2304&lng=121.4737&limit=3"
+curl "https://ts-api.tundrey.com/v1/stops/nearby?city_id=034&lat=31.2304&lng=121.4737&limit=3"
 ```
 
 **线路详情（首末班、票价、全部站点、在线车辆）**
 
 ```bash
-curl "https://chelaile-api-server.vercel.app/v1/lines/detail?city_id=034&line_id=21283603183"
+curl "https://ts-api.tundrey.com/v1/lines/detail?city_id=034&line_id=21283603183"
 ```
 
 **换乘规划（GCJ-02 坐标）**
 
 ```bash
-curl "https://chelaile-api-server.vercel.app/v1/transit/plan?city_id=034&origin_name=人民广场&origin_lat=31.233021&origin_lng=121.49073&dest_name=虹桥火车站&dest_lat=31.197&dest_lng=121.327&strategy=0"
+curl "https://ts-api.tundrey.com/v1/transit/plan?city_id=034&origin_name=人民广场&origin_lat=31.233021&origin_lng=121.49073&dest_name=虹桥火车站&dest_lat=31.197&dest_lng=121.327&strategy=0"
 ```
 
 下一篇：[[API-Reference|API 参考]]（全部端点与参数）

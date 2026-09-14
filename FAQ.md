@@ -43,7 +43,8 @@ IP 定位精度本来就是城市级，且 VPN / 代理会返回出口 IP 所在
 
 - Render 免费套餐：15 分钟无请求休眠，冷启动约 30–60 秒。
 - Vercel：容器服务通常常驻，但长时间无流量后首次请求也可能较慢。
-- 线上实例：<https://chelaile-api-server.vercel.app>
+- Cloudflare Workers：无冷启动（推荐）。
+- 线上实例：<https://ts-api.tundrey.com>
 
 ## 怎么开启鉴权防止滥用？
 
@@ -65,7 +66,7 @@ Railway、VPS 等能运行 Node/Docker 的平台，详见 [[Deployment|部署与
 默认只返回热门城市。需要全量 480 个城市用：
 
 ```bash
-curl "https://chelaile-api-server.vercel.app/v1/cities?hot_only=false"
+curl "https://ts-api.tundrey.com/v1/cities?hot_only=false"
 ```
 
 ## 数据可以商用吗？

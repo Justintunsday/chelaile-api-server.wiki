@@ -12,13 +12,13 @@
 
 ```bash
 # 健康检查
-curl "https://chelaile-api-server.vercel.app/v1/health"
+curl "https://ts-api.tundrey.com/v1/health"
 
 # 搜索上海的 71 路
-curl "https://chelaile-api-server.vercel.app/v1/search?city_id=034&keyword=71"
+curl "https://ts-api.tundrey.com/v1/search?city_id=034&keyword=71"
 
 # 71 路还有多久到西藏中路
-curl "https://chelaile-api-server.vercel.app/v1/lines/realtime?city_id=034&line_id=21283603183&target_order=2&station_id=021-15232&lat=31.2304&lng=121.4737"
+curl "https://ts-api.tundrey.com/v1/lines/realtime?city_id=034&line_id=21283603183&target_order=2&station_id=021-15232&lat=31.2304&lng=121.4737"
 ```
 
 浏览器直接打开上面的 URL 也能看到 JSON 结果。
