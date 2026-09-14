@@ -152,7 +152,10 @@ Public，即可获得临时公网地址。会休眠且有免费额度限制，�
 - **Actions** 无法暴露常驻公网端口，任务结束后即销毁。
 
 本仓库的 Pages 用来托管这份文档站，Actions 用来定时同步数据集；API 进程必须部署到
-能运行 Node/Docker 的平台。文档站：<https://justintunsday.github.io/chelaile-api-server/>
+能运行 Node/Docker 的平台。
+
+- 文档站（Cloudflare Workers 反代 GitHub Pages，大陆可访问）：<https://chelaile-api-docs.tundrey.com/>
+- 文档源站：<https://justintunsday.github.io/chelaile-api-server/>
 
 ## 部署后自检清单
 

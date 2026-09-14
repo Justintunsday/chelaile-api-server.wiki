@@ -76,5 +76,5 @@ curl "https://ts-api.tundrey.com/v1/cities?hot_only=false"
 
 ## 还有问题？
 
-- 完整文档：<https://justintunsday.github.io/chelaile-api-server/API.html>
+- 完整文档：<https://chelaile-api-docs.tundrey.com/API.html>
 - 源码与 Issue：<https://github.com/Justintunsday/chelaile-api-server>

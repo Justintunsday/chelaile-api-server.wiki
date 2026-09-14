@@ -5,7 +5,7 @@
 
 - 在线服务（已验证）：Cloudflare Workers <https://ts-api.tundrey.com> ｜ Vercel <https://chelaile-api-server.vercel.app>
 - 源码仓库：<https://github.com/Justintunsday/chelaile-api-server>
-- 完整参考文档：<https://justintunsday.github.io/chelaile-api-server/API.html>
+- 完整参考文档：<https://chelaile-api-docs.tundrey.com/API.html>（GitHub Pages 源站：<https://justintunsday.github.io/chelaile-api-server/API.html>）
 - 静态数据（jsDelivr）：<https://cdn.jsdelivr.net/gh/Justintunsday/chelaile-api-server@main/data/cities.json>
 
 ## 30 秒上手
