@@ -1,22 +1,22 @@
-# MCP 服务
+# MCP service
 
-除了 HTTP API，本仓库仍内置原 MCP（stdio）服务，可在 Claude Code、Claude Desktop、
-Cursor 等支持 MCP 的客户端中使用。
+Alongside the HTTP API, this repository retains the original MCP (stdio) service for Claude Code, Claude Desktop,
+Cursor, and other MCP-compatible clients.
 
-## 启动
+## Start the service
 
 ```bash
 npm install && npm run build
-npm run start:mcp     # 等价于 node dist/index.js
+npm run start:mcp     # Equivalent to node dist/index.js.
 ```
 
-在 Claude Code 中注册：
+Register in Claude Code:
 
 ```bash
 claude mcp add chelaile -- node /path/to/chelaile-api-server/dist/index.js
 ```
 
-或编辑 `~/.claude/mcp_servers.json`（项目级为 `.mcp.json`）：
+Or add the following configuration to your MCP client (for Claude Code project configuration, use `.mcp.json`):
 
 ```json
 {
@@ -29,9 +29,9 @@ claude mcp add chelaile -- node /path/to/chelaile-api-server/dist/index.js
 }
 ```
 
-## 工具列表（15 个）
+## Tools (15)
 
-| MCP 工具 | 对应 HTTP 端点 |
+| MCP tool | HTTP endpoint |
 | --- | --- |
 | `bus_list_cities` | `GET /v1/cities` |
 | `bus_get_city_config` | `GET /v1/cities/config` |
@@ -49,7 +49,7 @@ claude mcp add chelaile -- node /path/to/chelaile-api-server/dist/index.js
 | `bus_refresh_lines` | `GET /v1/lines/refresh` |
 | `bus_plan_transit` | `GET /v1/transit/plan` |
 
-每个工具都支持 `response_format: "markdown" | "json"`（默认 markdown）。
+Every tool supports `response_format: "markdown" | "json"` (default: markdown).
 
-> 提示：如果只是想在程序里调用数据，建议直接用 HTTP API（[[API-Reference|API 参考]]），
-> 比 MCP 更简单；MCP 适合接入大模型客户端。
+> For programmatic data access, the HTTP API ([API reference](API-Reference)) is simpler.
+> MCP is intended for integration with language-model clients.

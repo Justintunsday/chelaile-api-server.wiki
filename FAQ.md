@@ -1,80 +1,80 @@
-# 常见问题
+# FAQ
 
-## 为什么返回 502 `upstream_error` / 504 `upstream_timeout`？
+## Why do I get 502 `upstream_error` or 504 `upstream_timeout`?
 
-上游 `web.chelaile.net.cn` 偶发不稳定。`504` 表示单次请求超过 15 秒超时，重试通常即可；
-`502` 表示上游返回了异常结构，可带上响应里的 `error.message` 反馈问题。
+The upstream `web.chelaile.net.cn` can be unstable. `504` means a request exceeded the 15-second timeout; retrying usually helps.
+`502` means the upstream returned an unexpected structure. Include `error.message` when reporting the issue.
 
-## `/v1/lines/detail` 返回 `empty: true`？
+## Why does `/v1/lines/detail` return `empty: true`?
 
-多半是地铁线路（该接口不覆盖地铁）或线路已停运。按响应里的 `hint` 改用
-`/v1/stops/detail`（地铁线名、站点线路）或 `/v1/transit/plan`（换乘方案）。
+The line is usually a metro line (unsupported by this endpoint) or no longer operating. Follow the response `hint` and use
+`/v1/stops/detail` for metro/stop line information or `/v1/transit/plan` for journey planning.
 
-## 为什么 `/v1/lines/realtime` 里大多数车的 `eta` 是 `null`？
+## Why do most buses in `/v1/lines/realtime` have `eta: null`?
 
-上游只为**最近一辆**驶向目标站的车辆预测 ETA；其余车辆依然返回位置、速度、拥挤度，
-这是上游行为，不是接口 bug。取 `buses.find(b => b.eta)` 即可。
+Only the **nearest bus** heading to the target stop gets an ETA prediction. Other buses still include position, speed, and crowding.
+This is upstream behavior. Use `buses.find(b => b.eta)` to select the bus with an ETA.
 
-## `sId`、`physicalStId`、`namesakeStId`、`targetOrder` 有什么区别？
+## How do `sId`, `physicalStId`, `namesakeStId`, and `targetOrder` differ?
 
-- `sId`：线路 × 站点的实例 ID，实时查询用（`station_id`）
-- `physicalStId`：物理站台 ID，站点详情用
-- `namesakeStId`：同名站点 ID，站点详情的可选参数
-- `targetOrder`：站点在线路上的序号
+- `sId`: line/stop instance ID for realtime queries (`station_id`).
+- `physicalStId`: physical platform ID for stop details.
+- `namesakeStId`: ID grouping stops with the same name; optional for stop details.
+- `targetOrder`: stop order along a line.
 
-`/v1/stops/nearby` 与 `/v1/search` 会同时返回这些字段，可以直接串联。
+Find line/stop IDs through `/v1/search`, then get the required stop order through `/v1/stops/nearby` or `/v1/lines/detail`.
 
-## 为什么换乘要 GCJ-02，别的接口要 WGS-84？
+## Why does transit planning use GCJ-02 while other endpoints use WGS-84?
 
-这是上游接口的约定。`/v1/search` 的 `pois[].lat/lng` 本身就是 GCJ-02，可直接用于
-`/v1/transit/plan`；`stations[].lat/lng` 是 WGS-84，用于周边站点与实时查询。
+This follows the upstream API. `pois[].lat/lng` from `/v1/search` already use GCJ-02 and can be passed to
+`/v1/transit/plan`; `stations[].lat/lng` use WGS-84 for nearby stops and realtime queries.
 
-## `/v1/my-location` 定位不准？
+## Why is `/v1/my-location` inaccurate?
 
-IP 定位精度本来就是城市级，且 VPN / 代理会返回出口 IP 所在地。省略 `ip` 参数时返回的是
-**服务器出口 IP** 的位置，因此部署在大陆的服务器更准确。
+IP geolocation is only city-level, and VPNs/proxies locate the egress IP. Without `ip`, the result locates the
+**server egress IP**, so mainland-hosted servers give the most useful results.
 
-## `/v1/lines/timetable` 的 `mode` 是 `interval`，没有逐班时间？
+## Why does `/v1/lines/timetable` return `mode: interval` without individual departures?
 
-上游对多数线路（尤其上海）只提供发车间隔而非逐班时刻。首末班与票价请查
-`/v1/lines/detail` 的 `firstTime` / `lastTime` / `price`。
+The upstream provides intervals rather than individual departures for most lines, especially in Shanghai. For first/last departures and fares, use
+`firstTime`, `lastTime`, and `price` from `/v1/lines/detail`.
 
-## 冷启动很慢？
+## Why are cold starts slow?
 
-- Render 免费套餐：15 分钟无请求休眠，冷启动约 30–60 秒。
-- Vercel：容器服务通常常驻，但长时间无流量后首次请求也可能较慢。
-- Cloudflare Workers：无冷启动（推荐）。
-- 线上实例：<https://ts-api.tundrey.com>
+- The original Render deployment notes describe sleep after 15 minutes of inactivity and cold starts of about 30–60 seconds on the free plan.
+- Vercel container services usually stay running, but the first request after a long idle period may be slower.
+- Cloudflare Workers has no cold starts (recommended in the original guide).
+- Hosted instance: <https://ts-api.tundrey.com>
 
-## 怎么开启鉴权防止滥用？
+## How can I enable authentication to prevent abuse?
 
-部署平台设置环境变量 `API_KEY=<你的随机字符串>`，重启后所有 `/v1/*` 请求需要：
+Set `API_KEY=<your-random-secret>` on your deployment platform and restart. All `/v1/*` requests then require:
 
 ```http
 X-API-Key: <API_KEY>
 ```
 
-或 `Authorization: Bearer <API_KEY>`，或 `?key=<API_KEY>`。
+Or use `Authorization: Bearer <API_KEY>` or `?key=<API_KEY>`.
 
-## 能不能直接用 GitHub Pages / Actions 当服务器？
+## Can GitHub Pages or Actions act as the server?
 
-不能。Pages 只提供静态文件；Actions 没有常驻公网端口。API 必须部署到 Vercel、Render、
-Railway、VPS 等能运行 Node/Docker 的平台，详见 [[Deployment|部署与运维]]。
+Pages serves static files only, and Actions has no permanent public port. Deploy to Vercel, Render,
+Railway, a VPS, or another platform that runs Node/Docker. See [Deployment and operations](Deployment).
 
-## 返回的城市只有 12 个？
+## Why are only 12 cities returned?
 
-默认只返回热门城市。需要全量 480 个城市用：
+The default response includes popular cities only. To request the full city list (480 in the example snapshot):
 
 ```bash
 curl "https://ts-api.tundrey.com/v1/cities?hot_only=false"
 ```
 
-## 数据可以商用吗？
+## Can I use this data commercially?
 
-数据来自车来了公开接口，本项目仅做协议适配，仅供学习研究。请遵守上游服务条款，
-避免高频抓取与商业使用。
+Data comes from Chelaile public interfaces. This project adapts the protocol for learning and research. Follow the upstream terms of service
+and avoid high-frequency scraping and commercial use.
 
-## 还有问题？
+## More questions?
 
-- 完整文档：<https://chelaile-api-docs.tundrey.com/API.html>
-- 源码与 Issue：<https://github.com/Justintunsday/chelaile-api-server>
+- Full documentation: <https://chelaile-api-docs.tundrey.com/API.html>
+- Source and issues: <https://github.com/Justintunsday/chelaile-api-server>

@@ -1,11 +1,11 @@
-# 快速开始
+# Quick start
 
-## 方式一：直接调用在线服务（推荐体验）
+## Option 1: Call a hosted service
 
-线上地址（已验证全部端点）：
+Hosted URLs (all endpoints were verified in the original guide):
 
 ```text
-Cloudflare Workers（推荐，无冷启动）: https://ts-api.tundrey.com
+Cloudflare Workers (recommended; no cold starts): https://ts-api.tundrey.com
 Vercel                              : https://chelaile-api-server.vercel.app
 ```
 
@@ -27,11 +27,11 @@ curl "https://ts-api.tundrey.com/v1/cities"
 }
 ```
 
-> 服务默认无鉴权、可直接调用；如被滥用可自行部署并设置 `API_KEY`（见 [[Deployment|部署与运维]]）。
+> Authentication is disabled by default. Self-host and set `API_KEY` if needed; see [Deployment and operations](Deployment).
 
-## 方式二：本地运行
+## Option 2: Run locally
 
-要求 Node.js 18+。
+Requires Node.js 18 or later.
 
 ```bash
 git clone https://github.com/Justintunsday/chelaile-api-server.git
@@ -42,66 +42,66 @@ npm start
 # chelaile-api v2.0.0 listening on http://0.0.0.0:8787
 ```
 
-测试：
+Test:
 
 ```bash
 curl "http://127.0.0.1:8787/v1/health"
 curl "http://127.0.0.1:8787/v1/search?city_id=034&keyword=71"
 ```
 
-- 城市列表默认读取仓库内 `data/cities.json`（无需网络）。
-- 实时类端点会回源 `web.chelaile.net.cn`，需要能访问该域名。
-- 修改代码后可用 `npm run dev` 热重载。
+- The city list is read from `data/cities.json` by default without network access.
+- Realtime endpoints call `web.chelaile.net.cn`; that domain must be reachable.
+- Use `npm run dev` for hot reload during development.
 
-## 方式三：Docker
+## Option 3: Docker
 
 ```bash
 docker build -t chelaile-api .
 docker run -d --name chelaile-api -p 8787:8787 chelaile-api
 ```
 
-## 方式四：从仓库一键部署到云
+## Option 4: Deploy from the repository to a cloud platform
 
-| 平台 | 操作 | 备注 |
+| Platform | Action | Notes |
 | --- | --- | --- |
-| Cloudflare Workers | `npx wrangler deploy -c worker/wrangler.toml` | 无冷启动；需绑自定义域名（`*.workers.dev` 大陆不可用） |
-| Vercel | <https://vercel.com/new> 导入本仓库 | `vercel.json` 已声明 Services + 容器；建议加 `DATA_BASE_URL` 环境变量 |
-| Render | <https://render.com/deploy?repo=https://github.com/Justintunsday/chelaile-api-server> | 读取 `render.yaml`；免费套餐需银行卡验证 |
-| Railway | New Project → Deploy from GitHub repo | 自动读取 `railway.json` |
-| VPS | `npm ci && npm run build && npm start` | 可用 systemd/pm2 守护 |
+| Cloudflare Workers | `npx wrangler deploy -c worker/wrangler.toml` | No cold starts; bind a custom domain for mainland access (`*.workers.dev` is unavailable there) |
+| Vercel | Import this repository at <https://vercel.com/new> | `vercel.json` declares Services + container; set `DATA_BASE_URL` |
+| Render | <https://render.com/deploy?repo=https://github.com/Justintunsday/chelaile-api-server> | Reads `render.yaml`; the documented free plan requires card verification |
+| Railway | New Project → Deploy from GitHub repo | Reads `railway.json` automatically |
+| VPS | `npm ci && npm run build && npm start` | Manage with systemd/pm2 |
 
-详细步骤见 [[Deployment|部署与运维]]。
+See [Deployment and operations](Deployment) for detailed steps.
 
-## 常见调用示例
+## Common requests
 
-**查询城市 ID**
+**Find a city ID**
 
 ```bash
 curl "https://ts-api.tundrey.com/v1/cities?hot_only=false"
 ```
 
-**搜索线路 / 站点 / POI**
+**Search lines, stops, and POIs**
 
 ```bash
 curl "https://ts-api.tundrey.com/v1/search?city_id=034&keyword=陆家嘴"
 ```
 
-**附近站点 + 实时到站**
+**Nearby stops and realtime arrivals**
 
 ```bash
 curl "https://ts-api.tundrey.com/v1/stops/nearby?city_id=034&lat=31.2304&lng=121.4737&limit=3"
 ```
 
-**线路详情（首末班、票价、全部站点、在线车辆）**
+**Line details: first/last departures, fares, all stops, and current buses**
 
 ```bash
 curl "https://ts-api.tundrey.com/v1/lines/detail?city_id=034&line_id=21283603183"
 ```
 
-**换乘规划（GCJ-02 坐标）**
+**Journey planning (GCJ-02 coordinates)**
 
 ```bash
 curl "https://ts-api.tundrey.com/v1/transit/plan?city_id=034&origin_name=人民广场&origin_lat=31.233021&origin_lng=121.49073&dest_name=虹桥火车站&dest_lat=31.197&dest_lng=121.327&strategy=0"
 ```
 
-下一篇：[[API-Reference|API 参考]]（全部端点与参数）
+Next: [API reference](API-Reference) for all endpoints and parameters.

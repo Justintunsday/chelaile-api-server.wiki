@@ -1,43 +1,43 @@
-# 部署与运维
+# Deployment and operations
 
-## 环境变量
+## Environment variables
 
-| 变量 | 默认 | 说明 |
+| Variable | Default | Description |
 | --- | --- | --- |
-| `PORT` | `8787` | 监听端口（云平台通常自动注入） |
-| `HOST` | `0.0.0.0` | 监听地址 |
-| `CORS_ORIGIN` | `*` | 允许来源，多个用逗号分隔；`*` 为全部 |
-| `API_KEY` | 未设置 | 设置后 `/v1/*` 需要 `X-API-Key` / Bearer / `?key=` |
-| `RATE_LIMIT_PER_MINUTE` | `0`（关闭） | 每 IP 每分钟请求上限 |
-| `DATA_DIR` | `./data` | 本地数据集目录 |
-| `DATA_BASE_URL` | 未设置 | GitHub / jsDelivr 数据集地址（末尾无斜杠） |
-| `CITIES_CACHE_TTL_MS` | `21600000`（6h） | 城市数据集内存缓存时长；`0` 为不缓存 |
-| `LOG_REQUESTS` | `true` | 访问日志开关 |
+| `PORT` | `8787` | Listening port (often supplied automatically by cloud platforms) |
+| `HOST` | `0.0.0.0` | Bind address |
+| `CORS_ORIGIN` | `*` | Allowed origins, comma-separated; `*` allows all |
+| `API_KEY` | Unset | When set, `/v1/*` requires `X-API-Key`, Bearer authentication, or `?key=` |
+| `RATE_LIMIT_PER_MINUTE` | `0` (disabled) | Maximum requests per IP per minute |
+| `DATA_DIR` | `./data` | Local dataset directory |
+| `DATA_BASE_URL` | Unset | GitHub/jsDelivr dataset directory URL, without a trailing slash |
+| `CITIES_CACHE_TTL_MS` | `21600000` (6h) | In-memory city dataset cache duration; `0` disables caching |
+| `LOG_REQUESTS` | `true` | Access logging switch |
 
-示例（Vercel 项目 → Settings → Environment Variables → Production）：
+Example: Vercel project → Settings → Environment Variables → Production:
 
 ```text
 DATA_BASE_URL=https://cdn.jsdelivr.net/gh/Justintunsday/chelaile-api-server@main/data
 ```
 
-## 静态数据托管在 GitHub
+## Hosting static data on GitHub
 
-城市列表等低频数据存放在仓库 `data/cities.json`，由 GitHub Actions 每天 `03:17 UTC`
-自动同步（内置 3 次重试、城市数骤减保护、无变化不提交）。API 读取优先级：
+Infrequently changing data such as the city list is stored in `data/cities.json` and synchronized daily at `03:17 UTC`
+by GitHub Actions, with three retries, a city-count drop safeguard, and no commits for unchanged data. Loading priority:
 
 ```text
-内存缓存（CITIES_CACHE_TTL_MS）
-  └─ 1. DATA_BASE_URL（GitHub / jsDelivr，如配置）
-  └─ 2. 本地文件 DATA_DIR/cities.json
-  └─ 3. 回源上游 /wwd/ncitylist（兜底）
+Memory cache (CITIES_CACHE_TTL_MS)
+  └─ 1. DATA_BASE_URL (GitHub / jsDelivr, if configured)
+  └─ 2. Local file DATA_DIR/cities.json
+  └─ 3. Upstream /wwd/ncitylist (fallback)
 ```
 
-- `GET /v1/cities?live=true` 始终绕过缓存直接回源，响应 `origin` 为 `upstream`。
-- 手动同步：`npm run sync-data`；强制写入：`bun scripts/sync-data.ts --force`。
-- 首次使用工作流需在仓库 **Settings → Actions → General → Workflow permissions**
-  选择 **Read and write permissions**。
+- `GET /v1/cities?live=true` bypasses caches and queries the upstream, returning `origin: upstream`.
+- Manual sync: `npm run sync-data`; bypass the drop safeguard: `bun scripts/sync-data.ts --force`.
+- Before the first workflow run, open **Settings → Actions → General → Workflow permissions**
+  and select **Read and write permissions**.
 
-`data/cities.json` 格式：
+`data/cities.json` format:
 
 ```json
 {
@@ -50,21 +50,21 @@ DATA_BASE_URL=https://cdn.jsdelivr.net/gh/Justintunsday/chelaile-api-server@main
 }
 ```
 
-数据集地址（可用于其他部署）：
+Dataset URLs for other deployments:
 
 ```text
 https://cdn.jsdelivr.net/gh/Justintunsday/chelaile-api-server@main/data
 https://raw.githubusercontent.com/Justintunsday/chelaile-api-server/main/data
 ```
 
-## 部署方式
+## Deployment options
 
-### Cloudflare Workers（无冷启动，需自定义域名）
+### Cloudflare Workers (no cold starts; custom domain for mainland access)
 
-仓库 `worker/` 目录是 Worker 版本，复用与 Node 版完全相同的业务逻辑（签名、解密、字段整理），
-只是把网络传输换成 Workers 的 `fetch`。本仓库已有部署实例：<https://ts-api.tundrey.com>。
+The `worker/` directory reuses the Node version's business logic for signing, decryption, and field normalization,
+with Workers `fetch` for transport. Existing deployment: <https://ts-api.tundrey.com>.
 
-自定义域名已在 `worker/wrangler.toml` 里声明：
+The custom domain is declared in `worker/wrangler.toml`:
 
 ```toml
 [[routes]]
@@ -77,41 +77,41 @@ npx wrangler login
 npx wrangler deploy -c worker/wrangler.toml
 ```
 
-部署后到 Cloudflare Dashboard → **Workers & Pages → chelaile-api → Settings → Domains & Routes**
-绑定自定义域名（域名需已托管在 Cloudflare）。`*.workers.dev` 在大陆被屏蔽，自定义域名是必须的。
+After deployment, open Cloudflare Dashboard → **Workers & Pages → chelaile-api → Settings → Domains & Routes**
+and bind a domain managed by Cloudflare. Use a custom domain for mainland access, where `*.workers.dev` is blocked.
 
-- 本地测试：`npm run dev:worker`（默认 `http://127.0.0.1:8787`）
-- 环境变量：`DATA_BASE_URL`、`CORS_ORIGIN` 在 `worker/wrangler.toml` 的 `[vars]` 中；
-  `API_KEY` 用 `npx wrangler secret put API_KEY -c worker/wrangler.toml`
-- 注意：
-  - `wrangler.toml` 已开启 `nodejs_compat` 与 `brotli_content_encoding`（缺后者会导致大响应挂起）
-  - 免费版 CPU 限制 10ms/请求；城市缓存与内存限流按 isolate 隔离，不跨实例共享
-  - 大陆流量会走 Cloudflare 境外节点（香港/美西等），延迟约 50–300ms；要更稳请用大陆 VPS
+- Local testing: `npm run dev:worker` (default `http://127.0.0.1:8787`).
+- Environment variables: set `DATA_BASE_URL` and `CORS_ORIGIN` under `[vars]` in `worker/wrangler.toml`;
+  set `API_KEY` with `npx wrangler secret put API_KEY -c worker/wrangler.toml`.
+- Notes:
+  - `wrangler.toml` enables `nodejs_compat` and `brotli_content_encoding`; missing the latter may cause large responses to hang.
+  - The original deployment notes specify a free-plan CPU limit of 10 ms per request; city caches and in-memory rate limits are per isolate, not shared between instances.
+  - Mainland traffic uses overseas Cloudflare locations (e.g. Hong Kong/western US), with documented latency of about 50–300 ms; a mainland VPS can offer more stable connectivity.
 
-### Vercel（已实际部署验证）
+### Vercel (previously verified deployment)
 
-1. 打开 <https://vercel.com/new>，导入仓库 `Justintunsday/chelaile-api-server`
-2. 仓库 `vercel.json` 已声明 **Services + container**（构建 Dockerfile 并转发全路径），无需手动改 Framework Preset
-3. 在 Production 环境变量添加 `DATA_BASE_URL`（见上）
-4. Deploy，完成后地址形如 `https://chelaile-api-server.vercel.app`
-5. 验证：`curl https://<你的域名>/v1/health`
+1. Open <https://vercel.com/new> and import `Justintunsday/chelaile-api-server`.
+2. `vercel.json` declares **Services + container**, builds Dockerfile, and forwards all paths; no manual Framework Preset setting is needed.
+3. Add `DATA_BASE_URL` to Production environment variables (see above).
+4. Deploy. The resulting URL looks like `https://chelaile-api-server.vercel.app`.
+5. Verify: `curl https://<your-domain>/v1/health`.
 
-> 线上实例：<https://chelaile-api-server.vercel.app>
+> Hosted instance: <https://chelaile-api-server.vercel.app>
 >
-> 注意：如果不是通过 Git 集成导入（例如只用 CLI 部署），后续 push 不会自动更新，
-> 需要 `vercel --prod` 或到项目 Settings → Git 绑定仓库。
+> If deployed without Git integration (e.g. CLI only), subsequent pushes will not update the deployment automatically.
+> Run `vercel --prod` or connect the repository under Settings → Git.
 
 ### Render
 
-一键 Blueprint：<https://render.com/deploy?repo=https://github.com/Justintunsday/chelaile-api-server>
+Blueprint deployment: <https://render.com/deploy?repo=https://github.com/Justintunsday/chelaile-api-server>
 
-仓库 `render.yaml` 已配置：Docker、free、singapore、`healthCheckPath=/v1/health`、
-`DATA_BASE_URL`。注意 Render 现在创建服务前**要求银行卡验证**（$1 临时预授权，不扣费），
-且免费套餐 15 分钟无请求休眠、冷启动约 30–60 秒。
+`render.yaml` configures Docker, the free plan, Singapore, `healthCheckPath=/v1/health`, and
+`DATA_BASE_URL`. The original deployment notes describe **card verification** with a temporary $1 authorization,
+sleep after 15 minutes of inactivity on the free plan, and cold starts of about 30–60 seconds. Check current platform terms before deploying.
 
 ### Railway
 
-New Project → Deploy from GitHub repo → 选择仓库。`railway.json` 已配置 Docker 构建与健康检查。
+New Project → Deploy from GitHub repo → select the repository. `railway.json` configures Docker builds and health checks.
 
 ### Docker / VPS
 
@@ -123,14 +123,14 @@ docker run -d --name chelaile-api -p 8787:8787 \
   chelaile-api
 ```
 
-或直接用 Node：
+Or run directly with Node:
 
 ```bash
 npm ci && npm run build
 PORT=8787 DATA_BASE_URL="..." npm start
 ```
 
-建议用 systemd / pm2 守护，前置 Nginx 并透传 `X-Forwarded-For`：
+Use systemd/pm2 for process management and Nginx as a reverse proxy, forwarding `X-Forwarded-For`:
 
 ```nginx
 location / {
@@ -141,26 +141,26 @@ location / {
 }
 ```
 
-### GitHub Codespaces（临时体验）
+### GitHub Codespaces (temporary testing)
 
-Code → Codespaces 启动 → `npm ci && npm run build && npm start` → 把 8787 端口设为
-Public，即可获得临时公网地址。会休眠且有免费额度限制，仅用于测试。
+Open Code → Codespaces, run `npm ci && npm run build && npm start`, then set port 8787 to
+Public for a temporary public URL. Codespaces sleeps and has free-usage limits; use it for testing.
 
-## 为什么不能用 GitHub Pages / Actions 直接跑 API
+## Why Pages and Actions cannot run the API directly
 
-- **Pages** 只托管静态文件，无法向 `web.chelaile.net.cn` 发请求、做 MD5 签名与 AES 解密。
-- **Actions** 无法暴露常驻公网端口，任务结束后即销毁。
+- **Pages** hosts static files only and cannot call `web.chelaile.net.cn`, sign requests with MD5, or decrypt with AES.
+- **Actions** cannot expose a permanent public port; runners are discarded when jobs finish.
 
-本仓库的 Pages 用来托管这份文档站，Actions 用来定时同步数据集；API 进程必须部署到
-能运行 Node/Docker 的平台。
+This repository uses Pages for documentation and Actions for scheduled dataset synchronization. Deploy the API
+to a platform that can run Node or Docker.
 
-- 文档站（Cloudflare Workers 反代 GitHub Pages，大陆可访问）：<https://chelaile-api-docs.tundrey.com/>
-- 文档源站：<https://justintunsday.github.io/chelaile-api-server/>
+- Documentation site (Cloudflare Workers proxy for GitHub Pages, accessible from mainland China): <https://chelaile-api-docs.tundrey.com/>
+- Documentation origin: <https://justintunsday.github.io/chelaile-api-server/>
 
-## 部署后自检清单
+## Post-deployment checks
 
 1. `GET /v1/health` → `status: ok`
-2. `GET /v1/cities` → `origin` 为 `github`（配置了 `DATA_BASE_URL`）或 `file`
-3. `GET /v1/search?city_id=034&keyword=71` → 返回 `name: "71"`
+2. `GET /v1/cities` → `origin: github` (with `DATA_BASE_URL`) or `file`.
+3. `GET /v1/search?city_id=034&keyword=71` → returns `name: "71"`.
 4. `GET /v1/lines/detail?city_id=034&line_id=21283603183` → `stationsNum: 24`
 5. `POST /v1/health` → `405`；`GET /v1/nope` → `404`

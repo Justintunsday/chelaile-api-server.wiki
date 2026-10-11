@@ -1,23 +1,24 @@
-# API 参考
+# API reference
 
-- 基础地址（自部署时替换为你的域名）：`https://ts-api.tundrey.com`
-- 全部端点为 `GET`，返回 JSON（UTF-8）
-- 端点索引：`GET /` 或 `GET /v1`
-- 时间均为北京时间；距离单位米；时长单位秒
+- Base URL (replace with your domain for self-hosted deployments): `https://ts-api.tundrey.com`
+- All endpoints use `GET` and return UTF-8 JSON.
+- Endpoint index: `GET /` or `GET /v1`
+- Times use Beijing time (UTC+8); distances are in meters and durations in seconds.
+- Chinese place names, line names, and status values in examples are preserved as returned by the upstream.
 
-## 通用约定
+## General conventions
 
-### 认证（可选）
+### Authentication (optional)
 
-默认关闭。若部署时设置了 `API_KEY` 环境变量，所有 `/v1/*` 请求需携带以下任意一种凭证：
+Disabled by default. If `API_KEY` is set during deployment, all `/v1/*` requests must include one of these credentials:
 
-| 方式 | 示例 |
+| Method | Example |
 | --- | --- |
-| 请求头 `X-API-Key` | `curl -H "X-API-Key: <key>" ...` |
+| `X-API-Key` header | `curl -H "X-API-Key: <key>" ...` |
 | Bearer Token | `curl -H "Authorization: Bearer <key>" ...` |
-| 查询参数 | `curl "...?key=<key>"` |
+| Query parameter | `curl "...?key=<key>"` |
 
-### 错误格式
+### Error format
 
 ```json
 {
@@ -29,42 +30,42 @@
 }
 ```
 
-| HTTP | code | 说明 |
+| HTTP | code | Description |
 | --- | --- | --- |
-| 400 | `invalid_params` | 参数缺失、格式错误、越界 |
-| 401 | `unauthorized` | 已启用 API Key 但未提供 / 不正确 |
-| 403 | `origin_not_allowed` | 来源不在 CORS 白名单 |
-| 404 | `not_found` | 路径不存在 |
-| 405 | `method_not_allowed` | 使用了非 GET/HEAD/OPTIONS 方法 |
-| 429 | `rate_limited` | 触发限流（响应带 `Retry-After: 60`） |
-| 502 | `upstream_error` | 上游返回异常或响应无法解析 |
-| 504 | `upstream_timeout` | 上游超时（默认 15s） |
+| 400 | `invalid_params` | Missing, malformed, or out-of-range parameters |
+| 401 | `unauthorized` | API key authentication is enabled, but the key is missing or invalid |
+| 403 | `origin_not_allowed` | Origin is not in the CORS allowlist |
+| 404 | `not_found` | Unknown path |
+| 405 | `method_not_allowed` | Method other than GET/HEAD/OPTIONS |
+| 429 | `rate_limited` | Rate limit exceeded (response includes `Retry-After: 60`) |
+| 502 | `upstream_error` | Unexpected or unparseable upstream response |
+| 504 | `upstream_timeout` | Upstream timeout (15 seconds by default) |
 
-### CORS 与限流
+### CORS and rate limiting
 
-- 默认 `Access-Control-Allow-Origin: *`，可直接在浏览器前端调用。
-- 服务端可选按 IP 限流（部署时设置 `RATE_LIMIT_PER_MINUTE`）。
+- `Access-Control-Allow-Origin: *` allows browser clients to call the API by default.
+- Optional per-IP rate limiting is available through `RATE_LIMIT_PER_MINUTE`.
 
-### 缓存
+### Caching
 
-| 端点 | `Cache-Control` |
+| Endpoint | `Cache-Control` |
 | --- | --- |
-| `/v1/cities` | `public, max-age=3600`（`live=true` 时 `no-store`） |
+| `/v1/cities` | `public, max-age=3600` (`no-store` when `live=true`) |
 | `/v1/cities/config` | `public, max-age=600` |
 | `/v1/reverse-geocode` | `public, max-age=86400` |
 | `/v1/lines/route` | `public, max-age=86400` |
 | `/v1/lines/timetable` | `public, max-age=3600` |
-| 实时类端点 | `no-store` |
+| Realtime endpoints | `no-store` |
 
-坐标系（WGS-84 / GCJ-02）与字段含义见 [[Coordinates-and-Fields|坐标系与字段说明]]。
+See [Coordinates and fields](Coordinates-and-Fields) for WGS-84/GCJ-02 conventions and field meanings.
 
 ---
 
-## 基础信息
+## Basic information
 
 ### GET /v1/health
 
-存活探针，无参数。
+Liveness probe. No parameters.
 
 ```json
 {
@@ -78,14 +79,14 @@
 
 ### GET /v1/cities
 
-支持的城市列表。默认读静态数据集（GitHub/jsDelivr 或本地文件），不占用上游配额。
+Lists supported cities. Reads a static dataset (GitHub/jsDelivr or a local file) by default to avoid upstream requests.
 
-| 参数 | 类型 | 默认 | 说明 |
+| Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `hot_only` | boolean | `true` | 只返回热门城市（12 个）；`false` 返回全部 480 个 |
-| `live` | boolean | `false` | `true` 时忽略数据集直接回源上游 |
+| `hot_only` | boolean | `true` | Popular cities only (12 in the example dataset); `false` returns all 480 in that snapshot |
+| `live` | boolean | `false` | When `true`, bypass the dataset and query the upstream directly |
 
-boolean 参数接受 `true/false`、`1/0`。
+Boolean parameters accept `true/false` and `1/0`.
 
 ```json
 {
@@ -100,13 +101,13 @@ boolean 参数接受 `true/false`、`1/0`。
 }
 ```
 
-`origin` 取值：`github`（CDN/仓库）、`file`（本地文件）、`upstream`（实时上游）。
+`origin` values: `github` (CDN/repository), `file` (local file), or `upstream` (live upstream).
 
 ### GET /v1/cities/config
 
-| 参数 | 类型 | 必填 | 说明 |
+| Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `city_id` | string | 是 | 城市 ID，如 `034` |
+| `city_id` | string | Yes | City ID, e.g. `034` |
 
 ```json
 {
@@ -118,16 +119,16 @@ boolean 参数接受 `true/false`、`1/0`。
 
 ---
 
-## 地理与定位
+## Geolocation
 
 ### GET /v1/reverse-geocode
 
-WGS-84 经纬度 → 中文地址。
+WGS-84 latitude/longitude → address in Chinese.
 
-| 参数 | 类型 | 必填 | 说明 |
+| Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `lat` | number string | 是 | WGS-84 纬度 |
-| `lng` | number string | 是 | WGS-84 经度 |
+| `lat` | number string | Yes | WGS-84 latitude |
+| `lng` | number string | Yes | WGS-84 longitude |
 
 ```json
 {
@@ -143,11 +144,11 @@ WGS-84 经纬度 → 中文地址。
 
 ### GET /v1/my-location
 
-按 IP 估算位置，精度城市级（约 10 km）。
+Estimates location by IP at city-level precision (about 10 km).
 
-| 参数 | 类型 | 必填 | 说明 |
+| Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `ip` | string | 否 | 指定 IP；省略时使用**服务器出口 IP**，部署在大陆的服务器更准确 |
+| `ip` | string | No | IP to look up; when omitted, uses the **server egress IP**. Mainland-hosted servers give the most useful results |
 
 ```json
 {
@@ -159,18 +160,18 @@ WGS-84 经纬度 → 中文地址。
 }
 ```
 
-境外 IP 会返回 `inChina: false` 并附带 `warning`。
+IPs outside China return `inChina: false` and a `warning`.
 
 ---
 
-## 搜索
+## Search
 
 ### GET /v1/search
 
-| 参数 | 类型 | 必填 | 说明 |
+| Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `city_id` | string | 是 | 城市 ID |
-| `keyword` | string | 是 | 关键词，如 `71`、`71路`、`地铁2号线`、`陆家嘴` |
+| `city_id` | string | Yes | City ID |
+| `keyword` | string | Yes | Search term, e.g. `71`, `71路` (bus 71), `地铁2号线` (metro line 2), or `陆家嘴` (Lujiazui) |
 
 ```json
 {
@@ -200,31 +201,31 @@ WGS-84 经纬度 → 中文地址。
 }
 ```
 
-要点：
+Key points:
 
-- 同线路上下行折叠进 `directions[]`；顶层 `lineId/direction/startSn/endSn` 是 direction=0 的兼容字段。
-- `stations[].lat/lng` 为 WGS-84；`pois[].lat/lng` 为 GCJ-02。
-- `isSubway: true` 的线路不支持 `/v1/lines/detail`（返回 `empty: true`），改用 `/v1/stops/detail` 或 `/v1/transit/plan`。
+- Both line directions are grouped in `directions[]`; top-level `lineId/direction/startSn/endSn` are compatibility fields for direction 0.
+- `stations[].lat/lng` use WGS-84; `pois[].lat/lng` use GCJ-02.
+- Lines with `isSubway: true` are unsupported by `/v1/lines/detail` (returns `empty: true`); use `/v1/stops/detail` or `/v1/transit/plan`.
 
 ### GET /v1/search/more
 
-与 `/v1/search` 同参，另加：
+Accepts the same parameters as `/v1/search`, plus:
 
-| 参数 | 类型 | 默认 | 说明 |
+| Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `type` | `"1" \| "2" \| "3"` | `"1"` | `1` 更多线路、`2` 更多站点、`3` 更多 POI |
+| `type` | `"1" \| "2" \| "3"` | `"1"` | `1` more lines, `2` more stops, `3` more POIs |
 
 ---
 
-## 站点
+## Stops
 
 ### GET /v1/stops/nearby
 
-| 参数 | 类型 | 必填 | 默认 | 说明 |
+| Parameter | Type | Required | Default | Description |
 | --- | --- | --- | --- | --- |
-| `city_id` | string | 是 | | 城市 ID |
-| `lat` / `lng` | number string | 是 | | WGS-84 坐标 |
-| `limit` | integer | 否 | `5` | 返回最近站点数，1–20 |
+| `city_id` | string | Yes | | City ID |
+| `lat` / `lng` | number string | Yes | | WGS-84 coordinates |
+| `limit` | integer | No | `5` | Number of nearest stops, from 1 to 20 |
 
 ```json
 {
@@ -248,17 +249,17 @@ WGS-84 经纬度 → 中文地址。
 }
 ```
 
-`lines[].lineId` + `lines[].targetOrder` + `lines[].targetStationId` 可直接用于 `/v1/lines/realtime`。
+Use `lines[].lineId`, `lines[].targetOrder`, and `lines[].targetStationId` directly with `/v1/lines/realtime`.
 
 ### GET /v1/stops/detail
 
-| 参数 | 类型 | 必填 | 说明 |
+| Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `city_id` | string | 是 | 城市 ID |
-| `physical_st_id` | string | 是 | 来自 `/v1/stops/nearby` 或 `/v1/search` |
-| `namesake_st_id` | string | 否 | 建议携带，来自同一来源 |
-| `first_line_id` | string | 否 | 高亮某条线路 |
-| `lat` / `lng` | number string | 否 | 传入后返回 `distance` |
+| `city_id` | string | Yes | City ID |
+| `physical_st_id` | string | Yes | From `/v1/stops/nearby` or `/v1/search` |
+| `namesake_st_id` | string | No | From the same source; recommended |
+| `first_line_id` | string | No | Highlight a particular line |
+| `lat` / `lng` | number string | No | Include to receive `distance` |
 
 ```json
 {
@@ -279,19 +280,19 @@ WGS-84 经纬度 → 中文地址。
 }
 ```
 
-`stations[]` 多项表示该站名对应多个物理站台。
+Multiple `stations[]` entries indicate that a stop name corresponds to several physical platforms.
 
 ---
 
-## 线路
+## Lines
 
 ### GET /v1/lines/detail
 
-| 参数 | 类型 | 必填 | 说明 |
+| Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `city_id` | string | 是 | 城市 ID |
-| `line_id` | string | 是 | 线路 ID（来自 `/v1/search`） |
-| `lat` / `lng` | number string | 否 | WGS-84，可选 |
+| `city_id` | string | Yes | City ID |
+| `line_id` | string | Yes | Line ID (from `/v1/search`) |
+| `lat` / `lng` | number string | No | WGS-84; optional |
 
 ```json
 {
@@ -314,15 +315,15 @@ WGS-84 经纬度 → 中文地址。
 }
 ```
 
-地铁线路返回 `empty: true` 与 `hint`，不要重试，改用 `/v1/stops/detail` 或 `/v1/transit/plan`。
+Metro lines return `empty: true` and `hint`. Use `/v1/stops/detail` or `/v1/transit/plan` instead of retrying.
 
 ### GET /v1/lines/route
 
-| 参数 | 类型 | 默认 | 说明 |
+| Parameter | Type | Required / default | Description |
 | --- | --- | --- | --- |
-| `city_id` | string | 是 | 城市 ID |
-| `line_id` | string | 是 | 线路 ID |
-| `include_shape` | boolean | `false` | `false` 仅站点标记（约 25 点）；`true` 全部形状点（约 400–500 点） |
+| `city_id` | string | Yes | City ID |
+| `line_id` | string | Yes | Line ID |
+| `include_shape` | boolean | `false` | `false`: stop markers only (about 25 points); `true`: all shape points (about 400–500) |
 
 ```json
 { "pointCount": 480, "stopCount": 23, "points": [{ "lat": 31.23, "lng": 121.49, "stopOrder": 1 }] }
@@ -330,13 +331,13 @@ WGS-84 经纬度 → 中文地址。
 
 ### GET /v1/lines/realtime
 
-| 参数 | 类型 | 必填 | 说明 |
+| Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `city_id` | string | 是 | 城市 ID |
-| `line_id` | string | 是 | 线路 ID |
-| `target_order` | integer string | 是 | 等待站点在线路上的序号 |
-| `station_id` | string | 是 | 等待站点的 `sId` |
-| `lat` / `lng` | number string | 是 | WGS-84；不知道用户位置时可用站点坐标 |
+| `city_id` | string | Yes | City ID |
+| `line_id` | string | Yes | Line ID |
+| `target_order` | integer string | Yes | Waiting stop order along the line |
+| `station_id` | string | Yes | Waiting stop `sId` |
+| `lat` / `lng` | number string | Yes | WGS-84; use stop coordinates if the user location is unknown |
 
 ```json
 {
@@ -352,15 +353,15 @@ WGS-84 经纬度 → 中文地址。
 }
 ```
 
-上游只为**最近一辆**驶向目标站的车辆计算 `eta`，其余车辆 `eta: null` 属正常。
+Only the **nearest bus** heading to the target stop gets an `eta`; `eta: null` for other buses is expected.
 
 ### GET /v1/lines/buses
 
-| 参数 | 类型 | 必填 | 说明 |
+| Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `city_id` / `line_id` | string | 是 | 城市 / 线路 ID |
-| `target_order` | integer string | 是 | 等待站点序号 |
-| `station_name` | string | 是 | 等待站点名称 |
+| `city_id` / `line_id` | string | Yes | City / line ID |
+| `target_order` | integer string | Yes | Waiting stop order |
+| `station_name` | string | Yes | Waiting stop name |
 
 ```json
 {
@@ -374,11 +375,11 @@ WGS-84 经纬度 → 中文地址。
 
 ### GET /v1/lines/timetable
 
-| 参数 | 类型 | 必填 | 说明 |
+| Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `city_id` / `line_id` | string | 是 | 城市 / 线路 ID |
-| `line_no` | string | 是 | 面向乘客的短名（`search.lines[].name`，如 `71`），**不是** `r95817` |
-| `direction` | `"0" \| "1"` | 是 | 方向 |
+| `city_id` / `line_id` | string | Yes | City / line ID |
+| `line_no` | string | Yes | Passenger-facing short name (`search.lines[].name`, e.g. `71`), **not** the internal `r95817` |
+| `direction` | `"0" \| "1"` | Yes | Direction |
 
 ```json
 {
@@ -390,15 +391,15 @@ WGS-84 经纬度 → 中文地址。
 }
 ```
 
-`mode`：`scheduled`（逐班时刻）、`interval`（固定间隔）、`special`、`unknown`。
-查首末班请优先用 `/v1/lines/detail`。
+`mode`: `scheduled` (individual departures), `interval` (fixed intervals), `special`, or `unknown`.
+Prefer `/v1/lines/detail` for first and last departures.
 
 ### GET /v1/lines/refresh
 
-| 参数 | 类型 | 必填 | 说明 |
+| Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `city_id` | string | 是 | 城市 ID |
-| `line_stn` | string | 是 | 四元组 `lineId,stopId,nextId,targetOrder`，多条以 `;` 分隔（`nextId` 可空，建议 ≤10 条） |
+| `city_id` | string | Yes | City ID |
+| `line_stn` | string | Yes | Tuples `lineId,stopId,nextId,targetOrder`, separated by `;`; `nextId` may be empty. At most 10 tuples are recommended |
 
 ```bash
 curl "https://ts-api.tundrey.com/v1/lines/refresh?city_id=034&line_stn=21283603183,021-15232,,2;21283604388,021-8685,,4"
@@ -418,17 +419,17 @@ curl "https://ts-api.tundrey.com/v1/lines/refresh?city_id=034&line_stn=212836031
 
 ---
 
-## 换乘规划
+## Transit planning
 
 ### GET /v1/transit/plan
 
-| 参数 | 类型 | 必填 | 说明 |
+| Parameter | Type | Required | Description |
 | --- | --- | --- | --- |
-| `city_id` | string | 是 | 城市 ID |
-| `origin_name` / `dest_name` | string | 是 | 起点 / 终点名称（展示用） |
-| `origin_lat` / `origin_lng` | number string | 是 | 起点坐标，**GCJ-02** |
-| `dest_lat` / `dest_lng` | number string | 是 | 终点坐标，**GCJ-02** |
-| `strategy` | `"0" \| "1" \| "2" \| "3"` | 否 | `0` 推荐（默认，含地铁）、`1` 少换乘、`2` 少步行、`3` 最短时间（上游常排除地铁） |
+| `city_id` | string | Yes | City ID |
+| `origin_name` / `dest_name` | string | Yes | Origin / destination name (for display) |
+| `origin_lat` / `origin_lng` | number string | Yes | Origin coordinates, **GCJ-02** |
+| `dest_lat` / `dest_lng` | number string | Yes | Destination coordinates, **GCJ-02** |
+| `strategy` | `"0" \| "1" \| "2" \| "3"` | No | `0` recommended (default, includes metro), `1` fewer transfers, `2` less walking, `3` shortest time (upstream often excludes metro alternatives) |
 
 ```json
 {
@@ -448,6 +449,6 @@ curl "https://ts-api.tundrey.com/v1/lines/refresh?city_id=034&line_stn=212836031
 }
 ```
 
-`lineType`：`0` 公交、`1` 地铁。
+`lineType`: `0` bus, `1` metro.
 
-延伸阅读：[[Coordinates-and-Fields|坐标系与字段说明]]、[[FAQ|常见问题]]
+Further reading: [Coordinates and fields](Coordinates-and-Fields), [FAQ](FAQ).
